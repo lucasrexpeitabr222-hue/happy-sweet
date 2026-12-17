@@ -228,6 +228,7 @@ function build(){
  '<section id="contato"><div class="top rv" style="justify-content:center;text-align:center"><div><span class="eyebrow">Fale conosco</span><h2>Estamos Prontos para Atender Você</h2></div></div><div class="cts">'+ct.join("")+'</div><div class="qm rv"><input id="qm" placeholder="Digite sua dúvida ou pedido especial..."><button class="btn" data-a="qz">Enviar no WhatsApp</button></div></section></div>';
  renderCat(1);reveal()}
 function renderCat(a){var q=norm(QS),h=SECS.map(function(s){var ps=Object.keys(PROD).map(function(k){return PROD[k]}).filter(function(p){return s.c.indexOf(p.cat)>-1&&(!q||norm(p.nome+" "+LAB[p.cat]).indexOf(q)>-1)});
+  ps=ps.map(function(p,i){return{p:p,i:i,o:sem(p)?1:0}}).sort(function(a,b){return a.o-b.o||a.i-b.i}).map(function(x){return x.p});
   return ps.length?'<section id="'+s.id+'"><div class="sh2 hh"><div style="display:flex;gap:12px;align-items:center"><span class="ic">'+s.e+'</span><div><h2>'+s.t+'</h2><p class="muted">'+s.s+'</p></div></div></div><div class="grid">'+ps.map(function(p){return card(p)}).join("")+'</div></section>':""}).join("");
  $("#cs").innerHTML=h||'<div class="card" style="padding:26px;text-align:center"><h3>Nenhum produto encontrado</h3><p class="muted">Tente outro nome, como Frango, Ninho ou Nutella.</p></div>';if(!a)showAll($("#cs"))}
 
