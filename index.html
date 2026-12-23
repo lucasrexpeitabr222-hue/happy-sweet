@@ -460,17 +460,28 @@ function list(){$("#nl").innerHTML=bag.length?bag.map(function(x,i){return'<div 
 function read(card){var p=all[card.dataset.i],v=p[1],d=[],miss=null;card.querySelectorAll("select").forEach(function(s){if(!s.value){miss=miss||s;return}v+=+s.selectedOptions[0].dataset.v;d.push(s.dataset.l+": "+s.value)});card.querySelectorAll("input:checked").forEach(function(c){v+=+c.dataset.v;d.push("+ "+c.value)});return{t:p[0]+(d.length?" ("+d.join("; ")+")":""),v:v,miss:miss}}
 box.addEventListener("change",function(e){if(e.target.id==="npg"){$("#ntl").hidden=e.target.value.indexOf("Dinheiro")!==0;var x=$("#npix");x.hidden=e.target.value.indexOf("Pix")!==0;x.innerHTML=x.hidden?"":"<p><b>O Pix deve ser pago agora, na hora do pedido.</b> Envie o comprovante junto no WhatsApp.</p>"+pixBox()}var c=e.target.closest("article");if(c)c.querySelector(".pr").textContent=brl(read(c).v)});
 box.addEventListener("click",function(e){var b=e.target.closest("[data-n]");if(!b)return;var a=b.dataset.n;
-if(a==="add"){var r=read(b.closest("article"));if(r.miss){toast("Escolha: "+r.miss.dataset.l);r.miss.focus();return}bag.push({t:r.t,v:r.v});list();toast("Adicionado ao pedido de Natal")}
+if(a==="add"){var r=read(b.closest("article"));if(r.miss){toast("Escolha: "+r.miss.dataset.l);r.miss.focus();return}var id=nid(all[b.closest("article").dataset.i][0]),q=ST[id];if(q!==undefined&&bag.filter(function(x){return x.id===id}).length>=q){toast(q>0?"Só temos "+q+" em estoque":"Esgotado");return}bag.push({t:r.t,v:r.v,id:id});list();toast("Adicionado ao pedido de Natal")}
 else if(a==="del"){bag.splice(+b.dataset.i,1);list()}
 else{var n=$("#nn").value.trim(),g=$("#npg").value,er=$("#ne"),h=$("#nh").value;if(!bag.length||!n||!h||!g){er.textContent="Adicione um item e preencha seu nome, o horário e a forma de pagamento.";return}var t=g.indexOf("Dinheiro")===0?+$("#nt").value:0;if(t&&t<total()){er.textContent="O valor para troco precisa ser igual ou maior que o total.";return}er.textContent="";
 var m="*PEDIDO DE NATAL 🎄*\nNome: "+n+"\nRetirada na loja: 24/12 às "+h+"\n\n"+bag.map(function(x){return"• "+x.t+" - "+brl(x.v)}).join("\n")+"\n\n*Total: "+brl(total())+"*"+(/valor a confirmar/.test(JSON.stringify(bag))?" (mais topo, a confirmar)":"")+"\nPagamento: "+g+(g.indexOf("Dinheiro")===0?(t?"\nTroco para: "+brl(t)+" (troco: "+brl(t-total())+")":"\nSem troco"):"");
-window.open("https://wa.me/"+ZAP+"?text="+encodeURIComponent(m),"_blank")}});
+natSend(m,n,g,h,b)}});
 var tabs=document.createElement("div");tabs.id="tabs";tabs.setAttribute("role","tablist");tabs.innerHTML='<button type="button" role="tab">Cardápio</button><button type="button" role="tab">🎄 Natal</button>';document.querySelector("header").appendChild(tabs);
 function show(nat){app.hidden=nat;box.hidden=!nat;[].forEach.call(tabs.children,function(t,i){t.setAttribute("aria-selected",(i===1)===nat)})}
 [].forEach.call(tabs.children,function(t,i){t.onclick=function(){show(i===1);scrollTo(0,0)}});
 document.addEventListener("click",function(e){if(e.target.closest('a[href^="#"]'))show(false)},true);
 $("#qs")&&$("#qs").addEventListener("input",function(){show(false)});
-list();show(location.hash==="#natal");
+function nid(n){return "natal-"+slug(n)}
+CATS.natal={t:"Natal",e:"🎄",n:all.map(function(p){return p[0]})};LAB.natal="Natal";
+all.forEach(function(p){PROD[nid(p[0])]={id:nid(p[0]),cat:"natal",nome:p[0],preco:p[1]}});
+function natStock(){box.querySelectorAll("article").forEach(function(c){var q=ST[nid(all[c.dataset.i][0])],btn=c.querySelector("[data-n=add]");btn.disabled=q!==undefined&&q<=0;btn.textContent=btn.disabled?"Esgotado":"Adicionar";btn.style.opacity=btn.disabled?.5:1})}
+var oldRefresh=refreshCards;refreshCards=function(){oldRefresh.apply(this,arguments);natStock()};
+function natSend(m,n,g,h,btn){var url="https://wa.me/"+ZAP+"?text="+encodeURIComponent(m),g1={};
+bag.forEach(function(x){if(x.id&&ST[x.id]!==undefined){var o=g1[x.id]||(g1[x.id]={id:x.id,q:0,nome:PROD[x.id].nome,sub:0});o.q++;o.sub+=x.v}});
+var items=Object.keys(g1).map(function(k){return g1[k]});
+if(!DB||!items.length){window.open(url,"_blank");return}
+var w=window.open("","_blank");function go(){if(w)w.location.href=url;else location.href=url}
+btn.disabled=true;api("/rest/v1/rpc/place_order",{m:"POST",b:{p_items:items,p_name:n,p_phone:"",p_type:"Retirada",p_address:"",p_payment:g,p_notes:"NATAL - retirada 24/12 às "+h,p_total:total()}}).then(function(){btn.disabled=false;go();bag=[];list();loadStock()}).catch(function(e){btn.disabled=false;var t=String(e.message);if(t.indexOf("SEM_ESTOQUE")>-1){if(w)w.close();$("#ne").textContent="Um item acabou ou não tem quantidade suficiente. Ajuste o pedido.";loadStock()}else go()})}
+natStock();list();show(location.hash==="#natal");
 })();
 </script>
 </body>
